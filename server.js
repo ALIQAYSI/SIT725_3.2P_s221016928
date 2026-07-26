@@ -1,35 +1,41 @@
 const express = require("express");
 const path = require("path");
+const { MongoClient } = require("mongodb");
 
 const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(express.static(path.join(__dirname, "public")));
 
-const touristPlaces = [
-    {
-        title: "AlUla",
-        description: "AlUla is famous for its ancient rock formations, archaeological sites, and beautiful desert landscapes.",
-        image: "images/alula.jpg"
-    },
-    {
-        title: "Diriyah",
-        description: "Diriyah is a historic area near Riyadh and is known for its traditional architecture and cultural importance.",
-        image: "images/diriyah.jpg"
-    },
-    {
-        title: "Edge of the World",
-        description: "The Edge of the World offers dramatic cliffs and wide desert views outside Riyadh.",
-        image: "images/edge.jpg"
-    }
-];
+const mongoUrl = "mongodb://localhost:27017";
+const databaseName = "saudiTourismDB";
+const collectionName = "places";
 
-app.get("/api/places", (req, res) => {
-    res.json({
-        statusCode: 200,
-        data: touristPlaces,
-        message: "Tourist places retrieved successfully"
-    });
+const client = new MongoClient(mongoUrl);
+
+app.get("/api/places", async (req, res) => {
+    try {
+        await client.connect();
+
+        const database = client.db(databaseName);
+        const placesCollection = database.collection(collectionName);
+
+        const places = await placesCollection.find({}).toArray();
+
+        res.json({
+            statusCode: 200,
+            data: places,
+            message: "Tourist places retrieved successfully"
+        });
+    } catch (error) {
+        console.error("Database error:", error);
+
+        res.status(500).json({
+            statusCode: 500,
+            data: [],
+            message: "Unable to retrieve tourist places"
+        });
+    }
 });
 
 app.listen(port, () => {
